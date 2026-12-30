@@ -95,6 +95,7 @@ Strict Rules:
       ai.interactions.create({
         model: 'gemini-helium',
         store: false,
+        generation_config: { thinking_level: 'low' },
         system_instruction: systemInstruction,
         input: `Project Title: ${input.title}
 Client Name: ${input.clientName}
@@ -317,6 +318,7 @@ export async function draftProjectBrief(input: DraftBriefRequestInput) {
       ai.interactions.create({
         model: 'gemini-helium',
         store: false,
+        generation_config: { thinking_level: 'low' },
         system_instruction: `You are a principal web design consultant writing a client-ready project brief in calm, clear editorial prose.
 
 Strict Grounding Rules:

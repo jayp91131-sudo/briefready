@@ -164,6 +164,7 @@ export async function verifyRequirementsSemantics(
       ai.interactions.create({
         model: 'gemini-helium',
         store: false,
+        generation_config: { thinking_level: 'low' },
         system_instruction: `You are an independent evidence auditor verifying whether cited client quotations genuinely support extracted web-design requirements.
 
 An exact quotation match alone NEVER proves semantic support. For each requirement:
