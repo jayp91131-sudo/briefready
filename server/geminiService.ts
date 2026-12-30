@@ -1,17 +1,17 @@
 import { GoogleGenAI } from '@google/genai';
-import { getProjectTypeOption } from '../src/data/projectChecklists';
+import { getProjectTypeOption } from '../src/data/projectChecklists.js';
 import {
   AnalyzeRequestInput,
   AnalyzeResponseSchema,
   DraftBriefRequestInput,
   DraftBriefResponseSchema,
   GeminiExtractionResponseSchema,
-} from '../src/schemas/briefSchemas';
+} from '../src/schemas/briefSchemas.js';
 import {
   SemanticCheckCandidate,
   verifyExactQuotationServer,
   verifyRequirementsSemantics,
-} from './evidenceVerifier';
+} from './evidenceVerifier.js';
 
 const GEMINI_TIMEOUT_MS = 90000;
 

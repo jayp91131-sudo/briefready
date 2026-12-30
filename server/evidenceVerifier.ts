@@ -3,7 +3,7 @@ import {
   ClassificationSchema,
   GeminiSemanticResponseSchema,
   SemanticOutcome,
-} from '../src/schemas/briefSchemas';
+} from '../src/schemas/briefSchemas.js';
 import { z } from 'zod';
 
 export interface ServerExactQuoteCheck {

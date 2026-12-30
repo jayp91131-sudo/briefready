@@ -1,4 +1,4 @@
-import { Brief, ClientQuestion, ProjectType, Requirement, SourceType } from '../types';
+import { Brief, ClientQuestion, ProjectType, Requirement, SourceType } from '../types.js';
 
 export interface ProjectTypeOption {
   id: ProjectType;

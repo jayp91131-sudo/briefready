@@ -7,9 +7,9 @@ import {
   AnalyzeRequestSchema,
   DraftBriefRequestInput,
   DraftBriefRequestSchema,
-} from '../src/schemas/briefSchemas';
-import { analyzeClientRequest, draftProjectBrief } from './geminiService';
-import { createIpRateLimiter } from './rateLimit';
+} from '../src/schemas/briefSchemas.js';
+import { analyzeClientRequest, draftProjectBrief } from './geminiService.js';
+import { createIpRateLimiter } from './rateLimit.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
