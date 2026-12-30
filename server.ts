@@ -12,10 +12,11 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === 'production';
+const isVercel = Boolean(process.env.VERCEL);
 
-async function startServer() {
-  const app = createApp();
+const app = createApp();
 
+async function startLocalServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -40,7 +41,11 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start BriefReady server:', err);
-  process.exit(1);
-});
+if (!isVercel) {
+  startLocalServer().catch((err) => {
+    console.error('Failed to start BriefReady server:', err);
+    process.exit(1);
+  });
+}
+
+export default app;

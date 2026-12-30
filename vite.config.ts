@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Prevent Vite from copying generated Vercel public/ assets back into dist/
+    publicDir: false as const,
     plugins: [
       react(),
       tailwindcss(),

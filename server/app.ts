@@ -90,7 +90,9 @@ export function createApp(deps: AppDependencies = {}) {
   });
 
   app.get('/api/download-project', (_req: Request, res: Response) => {
-    const zipPath = path.resolve(ROOT_DIR, 'exports', 'briefready-project.zip');
+    const cwdZipPath = path.resolve(process.cwd(), 'exports', 'briefready-project.zip');
+    const rootZipPath = path.resolve(ROOT_DIR, 'exports', 'briefready-project.zip');
+    const zipPath = fs.existsSync(cwdZipPath) ? cwdZipPath : rootZipPath;
     if (!fs.existsSync(zipPath)) {
       res.status(404).json({ error: 'Project archive is not available.' });
       return;
