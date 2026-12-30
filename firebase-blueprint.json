@@ -1,0 +1,309 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile for a BriefReady designer account (PII isolated to owner).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "Brief": {
+      "title": "Brief",
+      "description": "A client web design project request and its verified brief metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "briefNumber": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["email", "message", "notes"]
+        },
+        "rawRequest": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 30000
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_review", "approved"]
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "confirmedCount": {
+          "type": "integer"
+        },
+        "unclearCount": {
+          "type": "integer"
+        },
+        "missingCount": {
+          "type": "integer"
+        },
+        "finalObjective": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "finalConfirmedScope": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "finalAssumptions": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "finalTimeline": {
+          "type": "string",
+          "maxLength": 6000
+        },
+        "finalOpenQuestions": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "briefNumber",
+        "title",
+        "clientName",
+        "sourceType",
+        "rawRequest",
+        "summary",
+        "status",
+        "revision",
+        "confirmedCount",
+        "unclearCount",
+        "missingCount",
+        "finalObjective",
+        "finalConfirmedScope",
+        "finalAssumptions",
+        "finalTimeline",
+        "finalOpenQuestions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Requirement": {
+      "title": "Requirement",
+      "description": "An extracted project requirement linked to verbatim evidence in the client request.",
+      "type": "object",
+      "properties": {
+        "briefId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "classification": {
+          "type": "string",
+          "enum": ["confirmed", "unclear", "missing"]
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "sourceQuote": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "lineStart": {
+          "type": "integer"
+        },
+        "lineEnd": {
+          "type": "integer"
+        },
+        "evidenceVerified": {
+          "type": "boolean"
+        },
+        "approved": {
+          "type": "boolean"
+        },
+        "designerNote": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "order": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "briefId",
+        "ownerId",
+        "code",
+        "title",
+        "category",
+        "classification",
+        "rationale",
+        "sourceQuote",
+        "lineStart",
+        "lineEnd",
+        "evidenceVerified",
+        "approved",
+        "designerNote",
+        "order",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClientQuestion": {
+      "title": "ClientQuestion",
+      "description": "A prioritised unanswered clarification question for the client.",
+      "type": "object",
+      "properties": {
+        "briefId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "requirementCode": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "question": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 800
+        },
+        "context": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "resolved": {
+          "type": "boolean"
+        },
+        "clientAnswer": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "order": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "briefId",
+        "ownerId",
+        "requirementCode",
+        "question",
+        "context",
+        "priority",
+        "resolved",
+        "clientAnswer",
+        "order",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only private user profile storing displayName and email."
+    },
+    "/briefs/{briefId}": {
+      "schema": { "$ref": "#/entities/Brief" },
+      "description": "Project briefs owned by a single authenticated designer."
+    },
+    "/briefs/{briefId}/requirements/{requirementId}": {
+      "schema": { "$ref": "#/entities/Requirement" },
+      "description": "Extracted project requirements belonging to a parent brief."
+    },
+    "/briefs/{briefId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/ClientQuestion" },
+      "description": "Prioritised unanswered client questions belonging to a parent brief."
+    }
+  }
+}

@@ -1,0 +1,291 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helper primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNonNegInt(val, maxVal) {
+      return val is int && val >= 0 && val <= maxVal;
+    }
+
+    function isBriefOwner(briefId) {
+      return exists(/databases/$(database)/documents/briefs/$(briefId)) &&
+        get(/databases/$(database)/documents/briefs/$(briefId)).data.ownerId == request.auth.uid;
+    }
+
+    function isBriefOwnerAfter(briefId) {
+      return existsAfter(/databases/$(database)/documents/briefs/$(briefId)) &&
+        getAfter(/databases/$(database)/documents/briefs/$(briefId)).data.ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.displayName, 1, 120) &&
+        isValidString(data.email, 3, 200) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Brief
+    function isValidBrief(data) {
+      return data.keys().hasAll([
+          'ownerId', 'briefNumber', 'title', 'clientName', 'sourceType',
+          'rawRequest', 'summary', 'status', 'revision',
+          'confirmedCount', 'unclearCount', 'missingCount',
+          'finalObjective', 'finalConfirmedScope', 'finalAssumptions',
+          'finalTimeline', 'finalOpenQuestions', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'briefNumber', 'title', 'clientName', 'sourceType',
+          'rawRequest', 'summary', 'status', 'revision',
+          'confirmedCount', 'unclearCount', 'missingCount',
+          'finalObjective', 'finalConfirmedScope', 'finalAssumptions',
+          'finalTimeline', 'finalOpenQuestions', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidNonNegInt(data.briefNumber, 100000) &&
+        isValidString(data.title, 1, 160) &&
+        isValidString(data.clientName, 1, 120) &&
+        data.sourceType in ['email', 'message', 'notes'] &&
+        isValidString(data.rawRequest, 20, 30000) &&
+        isValidString(data.summary, 0, 2000) &&
+        data.status in ['in_review', 'approved'] &&
+        isValidNonNegInt(data.revision, 1000) &&
+        isValidNonNegInt(data.confirmedCount, 500) &&
+        isValidNonNegInt(data.unclearCount, 500) &&
+        isValidNonNegInt(data.missingCount, 500) &&
+        isValidString(data.finalObjective, 0, 8000) &&
+        isValidString(data.finalConfirmedScope, 0, 12000) &&
+        isValidString(data.finalAssumptions, 0, 8000) &&
+        isValidString(data.finalTimeline, 0, 6000) &&
+        isValidString(data.finalOpenQuestions, 0, 8000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Requirement
+    function isValidRequirement(data, briefId) {
+      return data.keys().hasAll([
+          'briefId', 'ownerId', 'code', 'title', 'category',
+          'classification', 'rationale', 'sourceQuote',
+          'lineStart', 'lineEnd', 'evidenceVerified', 'approved',
+          'designerNote', 'order', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'briefId', 'ownerId', 'code', 'title', 'category',
+          'classification', 'rationale', 'sourceQuote',
+          'lineStart', 'lineEnd', 'evidenceVerified', 'approved',
+          'designerNote', 'order', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.briefId) &&
+        data.briefId == briefId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.code, 2, 16) &&
+        isValidString(data.title, 1, 240) &&
+        isValidString(data.category, 1, 80) &&
+        data.classification in ['confirmed', 'unclear', 'missing'] &&
+        isValidString(data.rationale, 0, 1500) &&
+        isValidString(data.sourceQuote, 0, 1500) &&
+        isValidNonNegInt(data.lineStart, 50000) &&
+        isValidNonNegInt(data.lineEnd, 50000) &&
+        data.evidenceVerified is bool &&
+        data.approved is bool &&
+        isValidString(data.designerNote, 0, 1500) &&
+        isValidNonNegInt(data.order, 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ClientQuestion
+    function isValidQuestion(data, briefId) {
+      return data.keys().hasAll([
+          'briefId', 'ownerId', 'requirementCode', 'question',
+          'context', 'priority', 'resolved', 'clientAnswer',
+          'order', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'briefId', 'ownerId', 'requirementCode', 'question',
+          'context', 'priority', 'resolved', 'clientAnswer',
+          'order', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.briefId) &&
+        data.briefId == briefId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.requirementCode, 0, 16) &&
+        isValidString(data.question, 5, 800) &&
+        isValidString(data.context, 0, 800) &&
+        data.priority in ['high', 'medium', 'low'] &&
+        data.resolved is bool &&
+        isValidString(data.clientAnswer, 0, 1500) &&
+        isValidNonNegInt(data.order, 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // /users/{userId} — PII strictly isolated to owner
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // /briefs/{briefId}
+    match /briefs/{briefId} {
+      allow get: if isSignedIn() && isValidId(briefId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(briefId) &&
+        isValidBrief(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(briefId) &&
+        existing().ownerId == request.auth.uid &&
+        isValidBrief(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().briefNumber == existing().briefNumber &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Update requirement summary counts during review
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'confirmedCount', 'unclearCount', 'missingCount', 'updatedAt'
+          ]) ||
+          // Action 2: Save edited brief metadata or final brief sections while in_review
+          (existing().status == 'in_review' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'clientName', 'summary', 'revision',
+              'finalObjective', 'finalConfirmedScope', 'finalAssumptions',
+              'finalTimeline', 'finalOpenQuestions',
+              'confirmedCount', 'unclearCount', 'missingCount',
+              'updatedAt'
+            ])) ||
+          // Action 3: Approve brief (transition in_review -> approved)
+          (existing().status == 'in_review' &&
+            incoming().status == 'approved' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Action 4: Reopen brief for revision (approved -> in_review)
+          (existing().status == 'approved' &&
+            incoming().status == 'in_review' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'revision', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(briefId) && existing().ownerId == request.auth.uid;
+
+      // /briefs/{briefId}/requirements/{requirementId}
+      match /requirements/{requirementId} {
+        allow get: if isSignedIn() && isValidId(briefId) && isValidId(requirementId) && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() &&
+          isValidId(briefId) &&
+          isValidId(requirementId) &&
+          isValidRequirement(incoming(), briefId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isBriefOwnerAfter(briefId);
+        allow update: if isVerifiedUser() &&
+          isValidId(briefId) &&
+          isValidId(requirementId) &&
+          existing().ownerId == request.auth.uid &&
+          isValidRequirement(incoming(), briefId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().briefId == existing().briefId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isBriefOwner(briefId) && (
+            // Action: Review/update requirement fields
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'classification', 'rationale',
+              'sourceQuote', 'lineStart', 'lineEnd',
+              'evidenceVerified', 'approved', 'designerNote', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedUser() &&
+          isValidId(briefId) &&
+          isValidId(requirementId) &&
+          existing().ownerId == request.auth.uid &&
+          isBriefOwner(briefId);
+      }
+
+      // /briefs/{briefId}/questions/{questionId}
+      match /questions/{questionId} {
+        allow get: if isSignedIn() && isValidId(briefId) && isValidId(questionId) && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser() &&
+          isValidId(briefId) &&
+          isValidId(questionId) &&
+          isValidQuestion(incoming(), briefId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isBriefOwnerAfter(briefId);
+        allow update: if isVerifiedUser() &&
+          isValidId(briefId) &&
+          isValidId(questionId) &&
+          existing().ownerId == request.auth.uid &&
+          isValidQuestion(incoming(), briefId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().briefId == existing().briefId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isBriefOwner(briefId) && (
+            // Action: Edit question, priority, resolve state, or record client answer
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'question', 'context', 'priority', 'resolved', 'clientAnswer', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedUser() &&
+          isValidId(briefId) &&
+          isValidId(questionId) &&
+          existing().ownerId == request.auth.uid &&
+          isBriefOwner(briefId);
+      }
+    }
+  }
+}
